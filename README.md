@@ -148,7 +148,7 @@ Both had 0 errors. The lower figure for 36 optimizations is not a regression: th
 - **Performance Optimizer** (`Taranchuk.PerformanceOptimizer`): `textSizeCache`, `windSwayPerFrame`.
 - **Performance Plus** (`axeno7.performanceplus`): `reservationIndex`, `pathOutputMemory`, `gasGridEarlyOut`, `entropyStatReuse`, `settlementIdleTick`. Its transpilers count the call sites they rewrite, so ours must not touch the same methods first.
 
-**General rule.** Any foreign Harmony patch on a method an optimization patches or depends on turns that one optimization off, and the settings show the reason (for example "another mod patches X: owner"). For a method we replace outright, foreign transpilers, inner patches and prefixes that could run after ours count. Prefixes that run before ours and postfixes do not. Optimizations that don't touch the same code keep working.
+**General rule.** Any foreign Harmony patch on a method an optimization patches or depends on turns that one optimization off, and the settings show the reason (for example "another mod patches X: owner"). For a method we replace outright, foreign transpilers, inner patches and prefixes that could run after ours count. Prefixes that run before ours and postfixes do not. For a method we transpile, foreign transpilers and inner patches count; prefixes and postfixes do not. Optimizations that don't touch the same code keep working.
 
 Revalidation happens after all mods' startup patches and again when a game starts or loads, so patches installed late are caught too.
 

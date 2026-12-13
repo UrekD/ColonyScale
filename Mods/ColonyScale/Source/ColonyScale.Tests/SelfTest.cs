@@ -209,10 +209,20 @@ namespace ColonyScale.Tests
                 foreign.Unpatch(replaced2, HarmonyPatchType.All, ForeignId);
                 fixture.Depends = new List<MethodBase>();
 
-                // F8: Harmony rebuilds the wrapper on unpatch; if a remaining foreign transpiler throws, our patch stays.
+                // A foreign transpiler on a body we transpile is a conflict; a foreign postfix there is not.
                 fixture.Patches = new List<PatchSpec> { PatchSpec.For(transpiled).WithTranspiler(typeof(PatchManagerTest), nameof(OurTranspiler)) };
                 foreign.Patch(transpiled, transpiler: Hm(nameof(ForeignTranspiler), Priority.Normal));
+                Expect(!PatchManager.TryEnable(fixture) && fixture.State == OptimizationState.DisabledConflict && PatchManager.HasNoPatchesOf(fixture),
+                    "a foreign transpiler on a transpiled body must be a conflict, got " + fixture.State);
+                foreign.Unpatch(transpiled, HarmonyPatchType.All, ForeignId);
+                foreign.Patch(transpiled, postfix: Hm(nameof(ForeignPostfix), Priority.Normal));
+                Expect(PatchManager.TryEnable(fixture), "a foreign postfix on a transpiled body must be accepted: " + fixture.StateReason);
+                PatchManager.Disable(fixture, OptimizationState.DisabledByUser);
+                foreign.Unpatch(transpiled, HarmonyPatchType.All, ForeignId);
+
+                // F8: Harmony rebuilds the wrapper on unpatch; if a remaining foreign transpiler throws, our patch stays.
                 Expect(PatchManager.TryEnable(fixture), "transpiler fixture should enable: " + fixture.StateReason);
+                foreign.Patch(transpiled, transpiler: Hm(nameof(ForeignTranspiler), Priority.Normal));
                 ForeignTranspilerArmed = true;
                 cleared = fixture.Cleared;
                 Expect(!PatchManager.Disable(fixture, OptimizationState.DisabledByUser), "a failed unpatch must not report success");

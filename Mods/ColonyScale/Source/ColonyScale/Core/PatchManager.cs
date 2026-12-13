@@ -205,7 +205,9 @@ namespace ColonyScale
             }
             foreach (var p in patches)
             {
-                string reason = p.ReplacesOriginal ? ForeignPatchesOnReplaced(p) : null;
+                string reason = p.ReplacesOriginal ? ForeignPatchesOnReplaced(p)
+                    : p.Transpiler != null ? ForeignPatchesOnTranspiled(p)
+                    : null;
                 if (reason != null) return (OptimizationState.DisabledConflict, reason);
             }
             foreach (var method in depends)
@@ -329,6 +331,20 @@ namespace ColonyScale
                 x.priority <= ours || (x.before != null && x.before.Length > 0) || (x.after != null && x.after.Length > 0));
             var owners = bodyPatches.Concat(latePrefixes).Select(t => t.owner).Where(o => !IsOwn(o)).Distinct().ToList();
             return owners.Count == 0 ? null : "another mod patches " + Describe(spec.Target) + ", which this replaces: " + string.Join(", ", owners);
+        }
+
+        /// <summary>
+        /// A body our transpiler rewrites: foreign transpilers and inner prefixes/postfixes rewrite the same IL, so
+        /// either ours matches IL that no longer means what its argument assumes, or theirs no longer finds what it
+        /// expects. Outer prefixes and postfixes leave the body alone and are fine.
+        /// </summary>
+        private static string ForeignPatchesOnTranspiled(PatchSpec spec)
+        {
+            var info = Harmony.GetPatchInfo(spec.Target);
+            if (info == null) return null;
+            var owners = info.Transpilers.Concat(InnerPrefixes(info)).Concat(InnerPostfixes(info))
+                .Select(t => t.owner).Where(o => !IsOwn(o)).Distinct().ToList();
+            return owners.Count == 0 ? null : "another mod patches " + Describe(spec.Target) + ", which this transpiles: " + string.Join(", ", owners);
         }
 
         /// <summary>Our optimizations, or the benchmark's profiling probe (a first prefix and a finalizer that only time the call).</summary>

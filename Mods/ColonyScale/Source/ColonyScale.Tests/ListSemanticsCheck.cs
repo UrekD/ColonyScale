@@ -112,6 +112,18 @@ namespace ColonyScale.Tests
                     }
                 }
             }
+            {
+                // A list changed behind the tracker's back (count 0 for a thing it holds) must still lose the thing.
+                var tracker = new TrackedLists();
+                var list = new List<Thing>();
+                for (int i = 0; i <= TrackedLists.MinTracked; i++) tracker.Add(list, Make(item, 5000 + i));
+                tracker.Remove(list, list[0]); // starts counting this list
+                Thing stray = Make(item, 6000);
+                list.Add(stray);
+                if (!tracker.Remove(list, stray) || list.Contains(stray)) Fail("TrackedLists.Remove kept a thing added behind its back");
+                var swapList = new List<Thing> { Make(item, 7000), stray, Make(item, 7001) };
+                if (!FastList.RemoveSwap(swapList, stray, 0) || swapList.Contains(stray)) Fail("FastList.RemoveSwap with an undercount of 0 kept the thing");
+            }
 
             // Random operation sequences over a small pool so duplicates, twins, motes and nulls are frequent.
             var rand = new Random(12345);

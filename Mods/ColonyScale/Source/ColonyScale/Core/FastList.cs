@@ -91,7 +91,7 @@ namespace ColonyScale
 
         /// <summary>
         /// Exactly List&lt;Thing&gt;.Remove(t), given that at most <paramref name="atMost"/> elements of the list equal t
-        /// (see <see cref="Occurrences"/>). 0 skips the scan; 1 tries the two-ended reference search first.
+        /// (see <see cref="Occurrences"/>). 1 tries the two-ended reference search first; any other bound scans.
         /// </summary>
         public static bool Remove(List<Thing> list, Thing t, int atMost) => RemoveAt(list, t, IndexOf(list, t, atMost));
 
@@ -114,9 +114,9 @@ namespace ColonyScale
         /// <summary>Exactly List&lt;Thing&gt;.IndexOf(t), given that at most <paramref name="atMost"/> elements of the list equal t.</summary>
         private static int IndexOf(List<Thing> list, Thing t, int atMost)
         {
-            _ = list.Count; // a null list throws here as it does in vanilla's List.Remove/IndexOf, also when atMost == 0
-            if (t == null || !VanillaEquality || atMost > 1) return IndexOf(list, t);
-            if (atMost == 0) return -1;
+            // 0 still scans: a count can only run low if something mutated the list behind the counter, and then
+            // skipping the scan would leave the thing in the list for good.
+            if (t == null || !VanillaEquality || atMost != 1) return IndexOf(list, t);
             int i = IndexOfRef(list, t);
             return i >= 0 ? i : IndexOf(list, t);
         }

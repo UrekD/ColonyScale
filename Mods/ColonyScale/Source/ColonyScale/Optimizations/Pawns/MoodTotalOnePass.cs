@@ -135,6 +135,7 @@ namespace ColonyScale.Optimizations.Pawns
         {
             __state = null;
             if (computing) return true; // re-entered from inside a thought evaluation: let vanilla handle it
+            if (!UnityData.IsInMainThread) return true; // the buffers below are static
             if (!SnapshotsStable(__instance)) return true;
             float fast = Compute(__instance);
             if (Verify.Enabled)

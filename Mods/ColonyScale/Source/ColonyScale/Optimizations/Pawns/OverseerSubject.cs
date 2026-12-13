@@ -28,8 +28,8 @@ namespace ColonyScale.Optimizations.Pawns
     /// at its last rebuild and the pawn has a def. A miss falls back to vanilla's Contains, so pawns that are equal
     /// without being identical are still found. Short lists use vanilla's Contains directly.
     ///
-    /// Threading: State is read only from main-thread code (ticks, AI, UI); 1.6's parallel path-grid sources never
-    /// read pawn state, so the static mirrors are not shared across threads.
+    /// Threading: State runs vanilla off the main thread, so the static mirrors are only touched on it. CompTick
+    /// runs on the main thread (TickList).
     /// </summary>
     public sealed class OverseerSubject : Optimization
     {
@@ -141,6 +141,7 @@ namespace ColonyScale.Optimizations.Pawns
         public static bool StatePrefix(CompOverseerSubject __instance, ref OverseerSubjectState __result, out OverseerSubjectState? __state)
         {
             __state = null;
+            if (!UnityData.IsInMainThread) return true; // the mirrors are static and unsynchronised
             OverseerSubjectState fast = FastState(__instance);
             if (Verify.Enabled)
             {
